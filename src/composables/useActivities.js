@@ -1,5 +1,7 @@
 import { ref, onMounted } from 'vue'
-import { supabase } from '../lib/supabaseClient.js'
+// DUMMY_MODE: läser från dummyData.js istället för Supabase.
+// Byt tillbaka till supabase.from('activities')... när backend kopplas på.
+import { activities as dummyActivities } from '../dummyData.js'
 
 export function useActivities() {
   const activities = ref([])
@@ -9,31 +11,16 @@ export function useActivities() {
   async function fetchActivities() {
     loading.value = true
     error.value = ''
-    const { data, error: fetchError } = await supabase.from('activities').select('*')
-    if (fetchError) {
-      error.value = fetchError.message
-    } else {
-      activities.value = data
-    }
+    activities.value = dummyActivities
     loading.value = false
   }
 
   async function addActivity(activity) {
-    const { error: insertError } = await supabase.from('activities').insert(activity)
-    if (insertError) {
-      error.value = insertError.message
-      return
-    }
-    await fetchActivities()
+    error.value = 'Dummy-läge: att lägga till aktivitet är inte möjligt än.'
   }
 
   async function removeActivity(id) {
-    const { error: deleteError } = await supabase.from('activities').delete().eq('id', id)
-    if (deleteError) {
-      error.value = deleteError.message
-      return
-    }
-    await fetchActivities()
+    error.value = 'Dummy-läge: att ta bort aktivitet är inte möjligt än.'
   }
 
   onMounted(fetchActivities)

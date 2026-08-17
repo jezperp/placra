@@ -1,6 +1,8 @@
 import { ref } from 'vue'
-import { supabase } from '../lib/supabaseClient.js'
 import { proposeCallups } from '../lib/callupEngine.js'
+// DUMMY_MODE: läser/skriver mot dummyData.js istället för Supabase.
+// Byt tillbaka till supabase.from(...) när backend kopplas på.
+import { players as dummyPlayers, activities as dummyActivities } from '../dummyData.js'
 
 export function useCallups() {
   const proposed = ref([])
@@ -11,20 +13,15 @@ export function useCallups() {
     loading.value = true
     error.value = ''
 
-    const [{ data: activity, error: activityError }, { data: players, error: playersError }] =
-      await Promise.all([
-        supabase.from('activities').select('*').eq('id', activityId).single(),
-        supabase.from('players').select('*'),
-      ])
-
-    if (activityError || playersError) {
-      error.value = (activityError || playersError).message
+    const activity = dummyActivities.find((a) => a.id === activityId)
+    if (!activity) {
+      error.value = 'Aktiviteten hittades inte.'
       loading.value = false
       return
     }
 
     const { proposed: proposedPlayers } = proposeCallups({
-      players,
+      players: dummyPlayers,
       difficulty: activity.difficulty,
     })
     proposed.value = proposedPlayers
@@ -33,30 +30,13 @@ export function useCallups() {
 
   async function confirmCallups(activityId, players) {
     error.value = ''
-
-    const rows = players.map((player) => ({
-      activity_id: activityId,
-      player_id: player.id,
-      status: 'confirmed',
-    }))
-
-    const { error: insertError } = await supabase.from('callups').insert(rows)
-    if (insertError) {
-      error.value = insertError.message
-      return
-    }
-
-    await Promise.all(
-      players.map((player) =>
-        supabase
-          .from('players')
-          .update({
-            total_callups: (player.total_callups ?? 0) + 1,
-            last_called_at: new Date().toISOString(),
-          })
-          .eq('id', player.id),
-      ),
-    )
+    players.forEach((proposedPlayer) => {
+      const player = dummyPlayers.find((p) => p.id === proposedPlayer.id)
+      if (player) {
+        player.totalCallups += 1
+        player.lastCalledAt = new Date().toISOString()
+      }
+    })
   }
 
   return { proposed, loading, error, generateProposal, confirmCallups }

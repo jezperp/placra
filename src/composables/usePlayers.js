@@ -1,5 +1,7 @@
 import { ref, onMounted } from 'vue'
-import { supabase } from '../lib/supabaseClient.js'
+// DUMMY_MODE: läser från dummyData.js istället för Supabase.
+// Byt tillbaka till supabase.from('players')... när backend kopplas på.
+import { players as dummyPlayers } from '../dummyData.js'
 
 export function usePlayers() {
   const players = ref([])
@@ -9,31 +11,16 @@ export function usePlayers() {
   async function fetchPlayers() {
     loading.value = true
     error.value = ''
-    const { data, error: fetchError } = await supabase.from('players').select('*')
-    if (fetchError) {
-      error.value = fetchError.message
-    } else {
-      players.value = data
-    }
+    players.value = dummyPlayers
     loading.value = false
   }
 
   async function addPlayer(namn) {
-    const { error: insertError } = await supabase.from('players').insert({ namn })
-    if (insertError) {
-      error.value = insertError.message
-      return
-    }
-    await fetchPlayers()
+    error.value = 'Dummy-läge: att lägga till spelare är inte möjligt än.'
   }
 
   async function removePlayer(id) {
-    const { error: deleteError } = await supabase.from('players').delete().eq('id', id)
-    if (deleteError) {
-      error.value = deleteError.message
-      return
-    }
-    await fetchPlayers()
+    error.value = 'Dummy-läge: att ta bort spelare är inte möjligt än.'
   }
 
   onMounted(fetchPlayers)
